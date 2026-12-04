@@ -698,7 +698,6 @@
     els.toggleLabel.textContent = state.hideDone
       ? (done ? "완료 " + done + "개 보기" : "완료 항목 보기")
       : "완료 숨기기";
-    els.toggleDone.style.display = (done === 0 && !state.hideDone) ? "none" : "";
   }
 
   function setHideDone(value) {

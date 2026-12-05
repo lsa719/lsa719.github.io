@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="카드대출점검">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101D2C">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<title>카드·대출 점검</title>
+<style>
+  :root{
+    --paper:#F7F2E7; --ink:#101D2C; --muted:#6F6656; --line:#DCD2BC;
+    --card:#FFFDF6; --gold:#B0843A; --ok:#3E6B4F; --warn:#A97C22; --risk:#AC452F;
+    --shadow:0 1px 0 rgba(16,29,44,.06), 0 10px 30px -18px rgba(16,29,44,.45);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#0B1622; --ink:#F1EBDD; --muted:#98A5B2; --line:#24323F;
+      --card:#12202E; --gold:#D3AA5E; --ok:#6FA383; --warn:#D3AA5E; --risk:#DB7359;
+      --shadow:0 1px 0 rgba(0,0,0,.4), 0 12px 34px -20px #000;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:Pretendard,-apple-system,system-ui,sans-serif;
+    font-size:15px; line-height:1.5;
+    padding:0 0 calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:22px 18px 0}
+
+  header{margin-bottom:20px}
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:0 0 8px}
+  h1{font-size:25px;line-height:1.25;margin:0 0 6px;letter-spacing:-.02em;font-weight:800}
+  .sub{margin:0;color:var(--muted);font-size:13px}
+
+  .group{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:16px 16px 6px; margin-bottom:12px; box-shadow:var(--shadow);
+  }
+  .group h2{
+    font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);
+    margin:0 0 12px;font-weight:700;
+  }
+  .field{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .field:last-child{border-bottom:0}
+  .field label{flex:1;font-size:14px;line-height:1.3}
+  .field label small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  .field .num{
+    width:104px;flex:none;display:flex;align-items:center;gap:4px;
+    border-bottom:1.5px solid var(--line);
+  }
+  .field input{
+    width:100%;border:0;background:transparent;color:var(--ink);
+    font-family:"JetBrains Mono",ui-monospace,monospace;font-size:16px;font-weight:600;
+    text-align:right;padding:4px 0;outline:none;
+  }
+  .field input::placeholder{color:var(--muted);opacity:.5;font-weight:400}
+  .field .unit{font-size:11.5px;color:var(--muted);flex:none}
+  .field:focus-within .num{border-color:var(--gold)}
+
+  .actions{display:flex;gap:8px;margin:16px 0 6px}
+  button{
+    font-family:inherit;font-size:15px;font-weight:700;border-radius:12px;
+    border:1px solid transparent;padding:14px 16px;cursor:pointer;
+  }
+  .primary{flex:1;background:var(--ink);color:var(--paper);border:0}
+  .primary:active{transform:scale(.985)}
+  .ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+
+  /* ---------- 결과 ---------- */
+  #result{display:none;margin-top:22px}
+  #result.on{display:block;animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .sheet{
+    position:relative;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:20px 18px 18px;box-shadow:var(--shadow);
+  }
+  .sheet:before{
+    content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;
+    background:repeating-linear-gradient(180deg,transparent 0 31px,rgba(176,132,58,.07) 31px 32px);
+  }
+  .sheet > *{position:relative}
+  .sheet-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .who{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .who b{display:block;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-transform:none;margin-top:3px;font-weight:800}
+
+  .stamp{
+    flex:none;border:3px double currentColor;border-radius:8px;
+    padding:6px 10px;font-weight:800;font-size:13px;letter-spacing:.06em;
+    transform:rotate(-7deg);opacity:.92;white-space:nowrap;
+  }
+  .stamp.ok{color:var(--ok)} .stamp.warn{color:var(--warn)} .stamp.risk{color:var(--risk)}
+
+  .gauges{display:flex;gap:10px}
+  .g{flex:1;text-align:center}
+  .g svg{width:100%;max-width:132px;height:auto;display:block;margin:0 auto}
+  .g .track{fill:none;stroke:var(--line);stroke-width:9}
+  .g .bar{fill:none;stroke-width:9;stroke-linecap:round;transform:rotate(-90deg);transform-origin:70px 70px;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+  .g .cap{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .g .val{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:23px;font-weight:700;letter-spacing:-.03em}
+  .g .val span{font-size:12px;font-weight:500;color:var(--muted);margin-left:1px}
+
+  .verdict{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:rgba(176,132,58,.09);font-size:14px;line-height:1.55}
+  .verdict b{font-weight:800}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .chip{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--muted)}
+  .chip.bad{color:var(--risk);border-color:color-mix(in srgb,var(--risk) 40%,transparent);background:color-mix(in srgb,var(--risk) 7%,transparent)}
+
+  .rx{margin-top:18px}
+  .rx h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;font-weight:700}
+  .rx ol{list-style:none;margin:0;padding:0;counter-reset:rx}
+  .rx li{
+    counter-increment:rx;position:relative;padding:11px 0 11px 34px;
+    border-top:1px solid var(--line);font-size:14px;line-height:1.5;
+  }
+  .rx li:first-child{border-top:0;padding-top:2px}
+  .rx li:before{
+    content:counter(rx);position:absolute;left:0;top:11px;width:22px;height:22px;border-radius:50%;
+    background:var(--ink);color:var(--paper);font-size:12px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;font-family:"JetBrains Mono",monospace;
+  }
+  .rx li:first-child:before{top:2px}
+
+  .fine{margin:14px 0 0;font-size:11.5px;line-height:1.6;color:var(--muted)}
+
+  .toolbar{display:flex;gap:8px;margin-top:14px}
+  .toolbar button{flex:1;font-size:13.5px;padding:12px 10px}
+  .send{
+    display:block;text-align:center;text-decoration:none;margin-top:10px;
+    font-size:13.5px;font-weight:700;color:var(--gold);padding:11px;
+    border:1px dashed color-mix(in srgb,var(--gold) 45%,transparent);border-radius:12px;
+  }
+  details.summary{margin-top:12px;font-size:13px}
+  details.summary summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:6px 0}
+  details.summary pre{
+    white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.6;
+    background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0 0;
+  }
+
+  /* ---------- 이력 ---------- */
+  .hist{margin-top:26px}
+  .hist h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 10px;font-weight:700}
+  .rec{
+    display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:11px 13px;margin-bottom:8px;
+  }
+  .rec .n{flex:1;min-width:0}
+  .rec .n b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec .n small{color:var(--muted);font-size:11.5px}
+  .rec .k{font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .rec .k b{color:var(--ink)}
+  .empty{color:var(--muted);font-size:13px;padding:4px 2px}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,12px);
+    background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:20;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">카드 · 대출 점검</p>
+    <h1>상담 자리에서 3분 점검</h1>
+    <p class="sub">고객님께 여쭤본 숫자만 넣으면 바로 결과가 나와요.</p>
+  </header>
+
+  <div class="group">
+    <h2>기본</h2>
+    <div class="field">
+      <label>고객 성함<small>비워 두셔도 돼요</small></label>
+      <div class="num"><input id="name" type="text" placeholder="홍길동"></div>
+    </div>
+    <div class="field">
+      <label>월 소득<small>세전 월급 기준</small></label>
+      <div class="num"><input id="income" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h2>카드</h2>
+    <div class="field">
+      <label>카드 총 한도<small>보유 카드 합계</small></label>
+      <div class="num"><input id="limit" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+    <div class="field">
+      <label>이번 달 카드 사용액<small>일시불 결제분</small></label>
+      <div class="num"><input id="use" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+    <div class="field">
+      <label>할부 잔액<small>앞으로 갚을 금액</small></label>
+      <div class="num"><input id="inst" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+    <div class="field">
+      <label>리볼빙 이월 잔액<small>다음 달로 넘긴 금액</small></label>
+      <div class="num"><input id="revol" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+    <div class="field">
+      <label>현금서비스 잔액<small>단기카드대출</small></label>
+      <div class="num"><input id="cash" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h2>대출 (월 상환액)</h2>
+    <div class="field">
+      <label>카드론<small>장기카드대출</small></label>
+      <div class="num"><input id="mCardloan" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+    <div class="field">
+      <label>신용대출<small>은행·저축은행</small></label>
+      <div class="num"><input id="mCredit" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+    <div class="field">
+      <label>담보대출<small>주택담보 포함</small></label>
+      <div class="num"><input id="mMortgage" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+    <div class="field">
+      <label>2금융권 대출<small>카드사·캐피탈 등</small></label>
+      <div class="num"><input id="mSecond" inputmode="numeric" placeholder="0"><span class="unit">만원</span></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="go">점검하기</button>
+    <button class="ghost" id="clear">비우기</button>
+  </div>
+
+  <section id="result">
+    <div class="sheet">
+      <div class="sheet-top">
+        <div class="who">상담 점검 결과<b id="whoName">고객</b></div>
+        <div class="stamp" id="stamp">—</div>
+      </div>
+
+      <div class="gauges">
+        <div class="g">
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <circle class="track" cx="70" cy="70" r="56"></circle>
+            <circle class="bar" id="dsrBar" cx="70" cy="70" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"></circle>
+            <text x="70" y="68" text-anchor="middle" class="val" id="dsrVal" fill="currentColor" style="font-size:26px">—</text>
+            <text x="70" y="88" text-anchor="middle" fill="currentColor" style="font-size:11px;opacity:.6">DSR</text>
+          </svg>
+          <div class="cap">연 원리금 ÷ 연소득</div>
+        </div>
+        <div class="g">
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <circle class="track" cx="70" cy="70" r="56"></circle>
+            <circle class="bar" id="utilBar" cx="70" cy="70" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"></circle>
+            <text x="70" y="68" text-anchor="middle" class="val" id="utilVal" fill="currentColor" style="font-size:26px">—</text>
+            <text x="70" y="88" text-anchor="middle" fill="currentColor" style="font-size:11px;opacity:.6">이용률</text>
+          </svg>
+          <div class="cap">카드 사용액 ÷ 한도</div>
+        </div>
+      </div>
+
+      <p class="verdict" id="verdict"></p>
+      <div class="chips" id="chips"></div>
+
+      <div class="rx">
+        <h3>정리 순서</h3>
+        <ol id="rxList"></ol>
+      </div>
+
+      <p class="fine">이 화면은 상담 참고용 추정이에요. 실제 심사는 금융사 기준과 스트레스 DSR 가산금리에 따라 달라질 수 있어요.</p>
+
+      <div class="toolbar">
+        <button class="ghost" id="openSummary">요약 문구 열기</button>
+        <button class="ghost" id="save">상담 이력에 저장</button>
+      </div>
+      <a class="send" href="prompt:카드·대출 점검 페이지의 이번 결과를 고객에게 보낼 A4 점검표로 정리해 줘">이 결과로 A4 점검표 만들어 달라고 하기</a>
+
+      <details class="summary" id="summaryBox">
+        <summary>복사할 요약 문구 (길게 눌러 복사)</summary>
+        <pre id="summaryText"></pre>
+      </details>
+    </div>
+  </section>
+
+  <section class="hist">
+    <h2>상담 이력</h2>
+    <div id="histList"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var FIELDS = ['income','limit','use','inst','revol','cash','mCardloan','mCredit','mMortgage','mSecond'];
+  var LABEL = {income:'월 소득',limit:'카드 한도',use:'카드 사용액',inst:'할부 잔액',revol:'리볼빙 이월',cash:'현금서비스',mCardloan:'카드론',mCredit:'신용대출',mMortgage:'담보대출',mSecond:'2금융 대출'};
+  var CIRC = 2 * Math.PI * 56;
+  var current = null;
+
+  function num(id){
+    var v = ($(id).value || '').replace(/[^0-9]/g,'');
+    return v ? parseInt(v,10) : 0;
+  }
+  function fmt(n){ return n.toLocaleString('ko-KR'); }
+  function pct(n){ return Math.round(n*10)/10; }
+
+  FIELDS.forEach(function(id){
+    $(id).addEventListener('input', function(){
+      this.value = this.value.replace(/[^0-9]/g,'');
+    });
+  });
+
+  function gradeOfDsr(d){
+    if (d >= 50) return 'risk';
+    if (d >= 40) return 'manage';
+    if (d >= 30) return 'warn';
+    return 'ok';
+  }
+  function gradeOfUtil(u){
+    if (u >= 70) return 'risk';
+    if (u >= 50) return 'manage';
+    if (u >= 30) return 'warn';
+    return 'ok';
+  }
+  var RANK = {ok:0, warn:1, manage:2, risk:3};
+
+  function calc(){
+    var d = {};
+    FIELDS.forEach(function(id){ d[id] = num(id); });
+    d.name = ($('name').value || '').trim();
+
+    var monthlyDebt = d.mCardloan + d.mCredit + d.mMortgage + d.mSecond;
+    var dsr = d.income > 0 ? monthlyDebt / d.income * 100 : null;
+    var used = d.use + d.inst;
+    var util = d.limit > 0 ? used / d.limit * 100 : null;
+
+    var gDsr = dsr === null ? null : gradeOfDsr(dsr);
+    var gUtil = util === null ? null : gradeOfUtil(util);
+
+    var flags = [];
+    if (d.revol > 0) flags.push({k:'risk', t:'리볼빙 이월 ' + fmt(d.revol) + '만원'});
+    if (d.cash > 0) flags.push({k:'risk', t:'현금서비스 ' + fmt(d.cash) + '만원'});
+    if (util !== null && util >= 50) flags.push({k:'risk', t:'카드 이용률 ' + pct(util) + '%'});
+    if (dsr !== null && dsr >= 40) flags.push({k:'risk', t:'DSR ' + pct(dsr) + '%'});
+    if (d.inst > 0) flags.push({k:'warn', t:'할부 잔액 ' + fmt(d.inst) + '만원'});
+
+    var overall = 'ok';
+    [gDsr, gUtil].forEach(function(g){
+      if (g && RANK[g] > RANK[overall]) overall = g;
+    });
+    if (d.revol > 0 || d.cash > 0) overall = 'risk';
+    else if (overall === 'ok' && flags.some(function(f){ return f.k === 'warn'; })) overall = 'warn';
+
+    var rx = [];
+    if (d.revol > 0) rx.push('리볼빙 이월부터 끊어야 해요. 연 17%대 수수료가 계속 붙는 구조라, 결제비율을 100%로 바꾸면 다음 달부터 이월이 생기지 않아요.');
+    if (d.cash > 0) rx.push('현금서비스 잔액을 먼저 정리해요. DSR에는 안 잡히지만 신용점수 하락 폭이 가장 큰 항목이에요.');
+    if (util !== null && util >= 50) rx.push('카드 이용률이 ' + pct(util) + '%예요. 한도의 절반 아래로 내려야 대출 심사에서 불리해지지 않아요.');
+    if (dsr !== null && dsr >= 40) rx.push('DSR이 ' + pct(dsr) + '%로 은행 기준선(40%)을 넘었어요. 3개월 안에 대출 계획이 있다면 지금부터 상환을 줄여야 해요.');
+    if (d.inst > 0 && rx.length < 3) rx.push('할부는 남은 개월수와 잔액을 같이 봐야 해요. 무이자라도 이용률을 올려서 다음 카드 발급·한도 조정에 영향을 줄 수 있어요.');
+    if (rx.length === 0) rx.push('지금 구조는 안정적이에요. 이 흐름을 유지하면서 보장 점검으로 넘어가면 좋아요.');
+
+    return {
+      d: d, dsr: dsr, util: util, gDsr: gDsr, gUtil: gUtil, overall: overall,
+      flags: flags, rx: rx.slice(0,3), monthlyDebt: monthlyDebt
+    };
+  }
+
+  var GRADE_TEXT = {ok:'안정', warn:'주의', manage:'관리 필요', risk:'우선 정리'};
+  var COLOR = {ok:'var(--ok)', warn:'var(--warn)', manage:'var(--warn)', risk:'var(--risk)'};
+
+  function setGauge(barId, valId, value, max, color){
+    var bar = $(barId), val = $(valId);
+    if (value === null){
+      bar.style.strokeDashoffset = CIRC;
+      val.textContent = '—';
+      val.setAttribute('fill', 'currentColor');
+      return;
+    }
+    var frac = Math.max(0, Math.min(1, value / max));
+    bar.style.strokeDashoffset = CIRC * (1 - frac);
+    bar.setAttribute('stroke', color);
+    val.textContent = pct(value) + '%';
+    val.setAttribute('fill', color);
+  }
+
+  function render(r){
+    current = r;
+    $('whoName').textContent = r.d.name || '고객';
+    var stamp = $('stamp');
+    stamp.textContent = GRADE_TEXT[r.overall];
+    stamp.className = 'stamp ' + (r.overall === 'manage' ? 'warn' : r.overall);
+
+    setGauge('dsrBar','dsrVal', r.dsr, 60, r.gDsr ? COLOR[r.gDsr] : 'var(--muted)');
+    setGauge('utilBar','utilVal', r.util, 100, r.gUtil ? COLOR[r.gUtil] : 'var(--muted)');
+
+    var v = '';
+    if (r.overall === 'risk'){
+      v = '<b>지금은 손댈 곳이 보여요.</b> ' + (r.d.revol > 0 ? '리볼빙 이월이 있는 게 가장 큰 문제예요.' : (r.d.cash > 0 ? '현금서비스 사용 이력이 신용점수를 깎고 있어요.' : '카드 이용률이 너무 높아요.')) + ' 아래 순서대로 하나씩만 정리해도 3개월 뒤 대출 심사가 달라져요.';
+    } else if (r.overall === 'manage' || r.overall === 'warn'){
+      v = '<b>아직 여유는 있지만 관리가 필요해요.</b> 지금 대출을 받으면 한도가 생각보다 적게 나올 수 있어요. 대출 계획이 있다면 3개월 전부터 정리하는 게 좋아요.';
+    } else {
+      v = '<b>구조가 안정적이에요.</b> 카드도 대출도 무리 없이 돌아가고 있어요. 이 상태를 유지하면서 보장 쪽만 점검하면 돼요.';
+    }
+    $('verdict').innerHTML = v;
+
+    var chips = $('chips');
+    chips.innerHTML = '';
+    if (r.flags.length === 0){
+      var c0 = document.createElement('span');
+      c0.className = 'chip';
+      c0.textContent = '눈에 띄는 위험 항목 없음';
+      chips.appendChild(c0);
+    } else {
+      r.flags.forEach(function(f){
+        var c = document.createElement('span');
+        c.className = 'chip' + (f.k === 'risk' ? ' bad' : '');
+        c.textContent = f.t;
+        chips.appendChild(c);
+      });
+    }
+
+    var ol = $('rxList');
+    ol.innerHTML = '';
+    r.rx.forEach(function(txt){
+      var li = document.createElement('li');
+      li.textContent = txt;
+      ol.appendChild(li);
+    });
+
+    $('summaryText').textContent = summaryText(r);
+    $('result').classList.add('on');
+    $('result').scrollIntoView({behavior:'smooth', block:'start'});
+
+    try{ localStorage.setItem('latest', JSON.stringify({
+      name:r.d.name, at:new Date().toISOString().slice(0,10),
+      dsr:r.dsr===null?null:pct(r.dsr), util:r.util===null?null:pct(r.util),
+      grade:GRADE_TEXT[r.overall], rx:r.rx, flags:r.flags.map(function(f){return f.t;}),
+      input:r.d
+    })); }catch(e){}
+  }
+
+  function summaryText(r){
+    var d = r.d;
+    var L = [];
+    L.push('[' + (d.name || '고객') + '님 카드·대출 점검]');
+    L.push('월 소득 ' + fmt(d.income) + '만원 / 월 상환액 ' + fmt(r.monthlyDebt) + '만원');
+    L.push('DSR ' + (r.dsr === null ? '확인 불가' : pct(r.dsr) + '%') + ' · 카드 이용률 ' + (r.util === null ? '확인 불가' : pct(r.util) + '%'));
+    L.push('종합 ' + GRADE_TEXT[r.overall]);
+    if (r.flags.length) L.push('확인 항목: ' + r.flags.map(function(f){ return f.t; }).join(', '));
+    L.push('');
+    r.rx.forEach(function(txt, i){ L.push((i+1) + '. ' + txt); });
+    L.push('');
+    L.push('※ 상담 참고용 추정이며 실제 심사는 금융사 기준에 따라 달라져요.');
+    return L.join('\n');
+  }
+
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._h);
+    t._h = setTimeout(function(){ t.classList.remove('on'); }, 1800);
+  }
+
+  $('go').addEventListener('click', function(){
+    if (num('income') === 0 && num('limit') === 0 && num('use') === 0){
+      toast('소득이나 카드 정보를 먼저 넣어 주세요');
+      return;
+    }
+    render(calc());
+  });
+
+  $('clear').addEventListener('click', function(){
+    FIELDS.forEach(function(id){ $(id).value = ''; });
+    $('name').value = '';
+    $('result').classList.remove('on');
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  $('openSummary').addEventListener('click', function(){
+    if (!current) return;
+    $('summaryBox').open = true;
+    $('summaryBox').scrollIntoView({behavior:'smooth', block:'center'});
+    toast('문구를 길게 눌러 복사해 주세요');
+  });
+
+  $('save').addEventListener('click', function(){
+    if (!current) return;
+    var d = current.d;
+    var rec = {
+      name: d.name || '이름 없음',
+      at: new Date().toISOString().slice(0,10),
+      dsr: current.dsr===null?null:pct(current.dsr),
+      util: current.util===null?null:pct(current.util),
+      grade: GRADE_TEXT[current.overall],
+      gk: current.overall,
+      input: d
+    };
+    try{
+      localStorage.setItem('rec:' + Date.now(), JSON.stringify(rec));
+      toast('상담 이력에 저장했어요');
+      renderHistory();
+    }catch(e){ toast('저장하지 못했어요'); }
+  });
+
+  function esc(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+    });
+  }
+
+  function renderHistory(){
+    var list = $('histList');
+    var items = [];
+    try{
+      for (var i=0; i<localStorage.length; i++){
+        var k = localStorage.key(i);
+        if (k && k.indexOf('rec:') === 0){
+          try{ items.push({key:k, v:JSON.parse(localStorage.getItem(k))}); }catch(e){}
+        }
+      }
+    }catch(e){}
+    items.sort(function(a,b){ return b.key.localeCompare(a.key); });
+    list.innerHTML = '';
+    if (!items.length){
+      list.innerHTML = '<p class="empty">점검한 뒤 저장하면 여기에 쌓여요.</p>';
+      return;
+    }
+    items.slice(0,30).forEach(function(it){
+      var v = it.v;
+      var el = document.createElement('button');
+      el.className = 'rec';
+      el.style.width = '100%';
+      el.style.textAlign = 'left';
+      el.innerHTML = '<span class="n"><b>' + esc(v.name) + '</b><small>' + esc(v.at) + ' · ' + esc(v.grade) + '</small></span>' +
+                     '<span class="k">DSR <b>' + (v.dsr===null?'—':v.dsr+'%') + '</b><br>이용률 <b>' + (v.util===null?'—':v.util+'%') + '</b></span>';
+      el.addEventListener('click', function(){
+        var inp = v.input || {};
+        $('name').value = v.name === '이름 없음' ? '' : v.name;
+        FIELDS.forEach(function(id){ $(id).value = inp[id] ? String(inp[id]) : ''; });
+        render(calc());
+      });
+      list.appendChild(el);
+    });
+  }
+
+  renderHistory();
+})();
+</script>
+</body>
+</html>
